@@ -197,11 +197,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // Подключение Supabase настроим следующим шагом.
-  const SUPABASE_URL = "https://tafxowvtxdwrmubzgwvn.supabase.co/rest/v1/";
-  const SUPABASE_URL = "sb_publishable_XSZ6opFq4OYQSjIZv2y_tg_3XchKvUY";
+  const SUPABASE_URL = "https://tafxowvtxdwrmubzgwvn.supabase.co";
 
-  const questions = [
+const SUPABASE_ANON_KEY = "sb_publishable_XSZ6opFq4OYQSjIZv2y_tg_3XchKvUY";
+  
+const questions = [
     {
       q: "Сколько часов в среднем вы спите за ночь?",
       a: ["Менее 5 часов", "5–6 часов", "7–8 часов", "Более 8 часов"]
@@ -324,14 +324,7 @@
 
       const message = document.getElementById("message");
       const button = document.getElementById("submitBtn");
-
-      if (SUPABASE_URL.includes("ВСТАВИМ") ||
-          SUPABASE_ANON_KEY.includes("ВСТАВИМ")) {
-        message.textContent =
-          "Анкета готова! Подключим отправку ответов на следующем шаге.";
-        message.style.color = "#17477c";
-        return;
-      }
+      
 
       const answers = questions.map((question, index) => {
         const selected = document.querySelector(
@@ -354,7 +347,7 @@
         );
 
         const { error } = await client
-          .from("survey_responses")
+          .from("answers")
           .insert([{ answers }]);
 
         if (error) throw error;
