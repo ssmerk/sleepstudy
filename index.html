@@ -1,0 +1,379 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SLEEP & STUDY — Исследование</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f7fc;
+      color: #172b4d;
+    }
+
+    header {
+      background: #102b50;
+      color: white;
+      padding: 22px 8%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 23px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .hero {
+      background: #102b50;
+      color: white;
+      text-align: center;
+      padding: 65px 20px 85px;
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      margin: 0 0 18px;
+    }
+
+    .hero p {
+      max-width: 700px;
+      margin: auto;
+      color: #d7e4f5;
+      line-height: 1.7;
+      font-size: 17px;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: -35px auto 60px;
+      padding: 0 18px;
+    }
+
+    .intro, .question, .finish {
+      background: white;
+      border-radius: 14px;
+      padding: 25px;
+      margin-bottom: 18px;
+      box-shadow: 0 5px 20px rgba(20, 45, 80, .06);
+    }
+
+    .intro h2 { margin-top: 0; }
+
+    .question h3 {
+      font-size: 17px;
+      line-height: 1.5;
+      margin-top: 0;
+    }
+
+    .number {
+      color: #3976c5;
+      font-weight: bold;
+      margin-right: 7px;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px;
+      margin-top: 8px;
+      border: 1px solid #e2e9f2;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .option:hover {
+      background: #f0f5fc;
+      border-color: #3976c5;
+    }
+
+    .option input {
+      accent-color: #1c4d83;
+      width: 17px;
+      height: 17px;
+    }
+
+    .progress {
+      color: #526984;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      background: #17477c;
+      color: white;
+      border: none;
+      border-radius: 9px;
+      padding: 15px 25px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    button:hover { background: #10365f; }
+    button:disabled { opacity: .6; cursor: wait; }
+
+    .notice {
+      color: #62758d;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    #message {
+      margin-top: 15px;
+      font-weight: bold;
+      line-height: 1.5;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #72839a;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 18px; }
+      .intro, .question, .finish { padding: 19px; }
+      .hero { padding: 50px 18px 70px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SLEEP & STUDY</div>
+  <div>Исследовательский проект</div>
+</header>
+
+<section class="hero">
+  <h1>Сон влияет на твою учёбу?</h1>
+  <p>
+    Исследование влияния режима сна и использования
+    смартфона перед сном на успеваемость и уровень
+    стресса студентов.
+  </p>
+</section>
+
+<main class="container">
+  <section class="intro">
+    <h2>Добро пожаловать!</h2>
+    <p>
+      Приглашаем вас принять участие в небольшом
+      исследовании. Анкета содержит 20 вопросов
+      и займёт несколько минут.
+    </p>
+    <p class="notice">
+      Опрос анонимный. Не указывайте имя или личные
+      данные. Выберите один вариант ответа на каждый вопрос.
+    </p>
+    <div class="progress" id="progress">Вопросов: 20</div>
+  </section>
+
+  <form id="surveyForm">
+    <div id="questions"></div>
+
+    <section class="finish">
+      <button type="submit" id="submitBtn">
+        Отправить ответы
+      </button>
+      <div id="message" role="status"></div>
+    </section>
+  </form>
+</main>
+
+<footer>
+  SLEEP & STUDY · Студенческое исследование
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // Подключение Supabase настроим следующим шагом.
+  const SUPABASE_URL = "ВСТАВИМ_ПОЗЖЕ";
+  const SUPABASE_ANON_KEY = "ВСТАВИМ_ПОЗЖЕ";
+
+  const questions = [
+    {
+      q: "Сколько часов в среднем вы спите за ночь?",
+      a: ["Менее 5 часов", "5–6 часов", "7–8 часов", "Более 8 часов"]
+    },
+    {
+      q: "Во сколько вы обычно ложитесь спать?",
+      a: ["До 22:00", "22:00–23:00", "23:00–00:00", "После 00:00"]
+    },
+    {
+      q: "Насколько регулярно вы соблюдаете режим сна?",
+      a: ["Всегда ложусь в одно время", "Обычно соблюдаю режим", "Редко соблюдаю режим", "Режим сна постоянно меняется"]
+    },
+    {
+      q: "Как часто вы испытываете трудности с засыпанием?",
+      a: ["Никогда", "Редко", "Иногда", "Часто"]
+    },
+    {
+      q: "Чувствуете ли вы себя отдохнувшим после пробуждения?",
+      a: ["Всегда", "Чаще всего", "Иногда", "Почти никогда"]
+    },
+    {
+      q: "Используете ли вы смартфон непосредственно перед сном?",
+      a: ["Всегда", "Часто", "Иногда", "Никогда"]
+    },
+    {
+      q: "Сколько времени вы проводите в смартфоне перед сном?",
+      a: ["Менее 15 минут", "15–30 минут", "30–60 минут", "Более часа"]
+    },
+    {
+      q: "Для чего вы чаще всего используете смартфон перед сном?",
+      a: ["Социальные сети", "Просмотр видео и фильмов", "Общение с друзьями", "Учёба и другие занятия"]
+    },
+    {
+      q: "Используете ли вы смартфон уже лёжа в кровати?",
+      a: ["Всегда", "Часто", "Иногда", "Никогда"]
+    },
+    {
+      q: "Замечаете ли вы, что использование смартфона перед сном мешает вам заснуть?",
+      a: ["Да, очень сильно", "Иногда мешает", "Почти не влияет", "Совсем не влияет"]
+    },
+    {
+      q: "Как часто вы откладываете время сна из-за использования смартфона?",
+      a: ["Каждый день", "Несколько раз в неделю", "Редко", "Никогда"]
+    },
+    {
+      q: "Как часто вы чувствуете сонливость во время учебных занятий?",
+      a: ["Каждый день", "Несколько раз в неделю", "Редко", "Никогда"]
+    },
+    {
+      q: "Влияет ли недостаток сна на вашу концентрацию внимания во время занятий?",
+      a: ["Сильно влияет", "Умеренно влияет", "Незначительно влияет", "Не влияет"]
+    },
+    {
+      q: "Замечаете ли вы снижение успеваемости после плохого ночного сна?",
+      a: ["Да, часто", "Иногда", "Очень редко", "Никогда"]
+    },
+    {
+      q: "Насколько хорошо вы можете сосредоточиться на выполнении учебных заданий после недостаточного сна?",
+      a: ["Очень плохо", "Скорее плохо", "Скорее хорошо", "Очень хорошо"]
+    },
+    {
+      q: "Как часто вы испытываете стресс из-за учёбы?",
+      a: ["Очень часто", "Часто", "Иногда", "Редко или никогда"]
+    },
+    {
+      q: "Замечаете ли вы повышение уровня стресса после недостаточного сна?",
+      a: ["Да, практически всегда", "Часто", "Иногда", "Никогда"]
+    },
+    {
+      q: "Влияет ли позднее использование смартфона на ваше эмоциональное состояние?",
+      a: ["Часто вызывает раздражительность", "Иногда вызывает беспокойство", "Практически не влияет", "Совсем не влияет"]
+    },
+    {
+      q: "Как часто вы чувствуете усталость и раздражительность из-за нарушения режима сна?",
+      a: ["Очень часто", "Часто", "Иногда", "Никогда"]
+    },
+    {
+      q: "Готовы ли вы сократить использование смартфона перед сном ради улучшения сна и успеваемости?",
+      a: ["Определённо да", "Скорее да", "Скорее нет", "Определённо нет"]
+    }
+  ];
+
+  const questionsBox = document.getElementById("questions");
+
+  questions.forEach((question, index) => {
+    const card = document.createElement("section");
+    card.className = "question";
+
+    const heading = document.createElement("h3");
+    heading.innerHTML =
+      `<span class="number">${index + 1}.</span>`;
+
+    heading.appendChild(document.createTextNode(question.q));
+    card.appendChild(heading);
+
+    question.a.forEach((answer, answerIndex) => {
+      const label = document.createElement("label");
+      label.className = "option";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = `question_${index + 1}`;
+      input.value = answer;
+      input.required = true;
+
+      const text = document.createElement("span");
+      text.textContent = answer;
+
+      label.appendChild(input);
+      label.appendChild(text);
+      card.appendChild(label);
+    });
+
+    questionsBox.appendChild(card);
+  });
+
+  document.getElementById("surveyForm")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const message = document.getElementById("message");
+      const button = document.getElementById("submitBtn");
+
+      if (SUPABASE_URL.includes("ВСТАВИМ") ||
+          SUPABASE_ANON_KEY.includes("ВСТАВИМ")) {
+        message.textContent =
+          "Анкета готова! Подключим отправку ответов на следующем шаге.";
+        message.style.color = "#17477c";
+        return;
+      }
+
+      const answers = questions.map((question, index) => {
+        const selected = document.querySelector(
+          `input[name="question_${index + 1}"]:checked`
+        );
+
+        return {
+          question: question.q,
+          answer: selected.value
+        };
+      });
+
+      try {
+        button.disabled = true;
+        button.textContent = "Отправляем...";
+
+        const client = window.supabase.createClient(
+          SUPABASE_URL,
+          SUPABASE_ANON_KEY
+        );
+
+        const { error } = await client
+          .from("survey_responses")
+          .insert([{ answers }]);
+
+        if (error) throw error;
+
+        message.textContent = "Спасибо! Ваши ответы успешно отправлены.";
+        message.style.color = "green";
+        document.getElementById("surveyForm").reset();
+        document.getElementById("progress").textContent =
+          "Ответ отправлен!";
+        button.textContent = "Ответ отправлен";
+      } catch (error) {
+        message.textContent =
+          "Не удалось отправить ответы. Попробуйте позже.";
+        message.style.color = "red";
+        button.disabled = false;
+        button.textContent = "Отправить ответы";
+      }
+    });
+</script>
+
+</body>
+</html>
