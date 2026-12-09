@@ -1,0 +1,359 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SLEEP & STUDY — Статистика</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f7fc;
+      color: #172b4d;
+    }
+
+    header {
+      background: #102b50;
+      color: white;
+      padding: 22px 8%;
+      font-weight: bold;
+      font-size: 22px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 35px auto;
+      padding: 0 18px;
+    }
+
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      box-shadow: 0 5px 20px rgba(20,45,80,.06);
+    }
+
+    h1 { margin-top: 0; }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0 15px;
+      border: 1px solid #dce5f0;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      background: #17477c;
+      color: white;
+      border: none;
+      border-radius: 9px;
+      padding: 14px 20px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 5px 5px 5px 0;
+    }
+
+    button:hover { background: #10365f; }
+
+    .secondary { background: #64748b; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+    }
+
+    .stat {
+      background: #edf4fc;
+      padding: 22px;
+      border-radius: 12px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 32px;
+      margin-bottom: 7px;
+      color: #17477c;
+    }
+
+    .chart-card {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+      margin: 18px 0;
+      box-shadow: 0 5px 20px rgba(20,45,80,.05);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 260px;
+    }
+
+    #message {
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    .hidden { display: none; }
+
+    footer {
+      text-align: center;
+      color: #72839a;
+      padding: 25px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>SLEEP & STUDY</header>
+
+<main class="container">
+
+  <section class="card" id="loginBox">
+    <h1>Вход в статистику</h1>
+    <p>Войди в свой аккаунт, чтобы посмотреть результаты исследования.</p>
+
+    <label for="email">Электронная почта</label>
+    <input id="email" type="email" placeholder="Твоя почта">
+
+    <label for="password">Пароль</label>
+    <input id="password" type="password" placeholder="Твой пароль">
+
+    <button id="loginBtn" onclick="login()">Войти</button>
+
+    <div id="loginMessage" role="status"></div>
+  </section>
+
+  <section id="dashboard" class="hidden">
+
+    <div class="card">
+      <h1>Статистика исследования</h1>
+      <p>Результаты опроса SLEEP & STUDY</p>
+
+      <button onclick="loadStats()">Обновить статистику</button>
+      <button class="secondary" onclick="logout()">Выйти</button>
+
+      <div id="status" role="status"></div>
+    </div>
+
+    <div class="card stats">
+      <div class="stat">
+        <strong id="total">0</strong>
+        Всего участников
+      </div>
+
+      <div class="stat">
+        <strong>20</strong>
+        Вопросов анкеты
+      </div>
+    </div>
+
+    <div id="charts"></div>
+
+  </section>
+
+</main>
+
+<footer>
+  SLEEP & STUDY · Панель статистики
+</footer>
+
+<script>
+  const SUPABASE_URL =
+    "https://tafxowvtxdwrmubzgwvn.supabase.co";
+
+  const SUPABASE_KEY =
+    "sb_publishable_XSZ6opFq4OYQSjIZv2y_tg_3XchKvUY";
+
+  const client = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  const questions = [
+    "Сколько часов в среднем вы спите за ночь?",
+    "Во сколько вы обычно ложитесь спать?",
+    "Насколько регулярно вы соблюдаете режим сна?",
+    "Как часто вы испытываете трудности с засыпанием?",
+    "Чувствуете ли вы себя отдохнувшим после пробуждения?",
+    "Используете ли вы смартфон непосредственно перед сном?",
+    "Сколько времени вы проводите в смартфоне перед сном?",
+    "Для чего вы чаще всего используете смартфон перед сном?",
+    "Используете ли вы смартфон уже лёжа в кровати?",
+    "Замечаете ли вы, что использование смартфона перед сном мешает вам заснуть?",
+    "Как часто вы откладываете время сна из-за использования смартфона?",
+    "Как часто вы чувствуете сонливость во время учебных занятий?",
+    "Влияет ли недостаток сна на вашу концентрацию внимания во время занятий?",
+    "Замечаете ли вы снижение успеваемости после плохого ночного сна?",
+    "Насколько хорошо вы можете сосредоточиться на выполнении учебных заданий после недостаточного сна?",
+    "Как часто вы испытываете стресс из-за учёбы?",
+    "Замечаете ли вы повышение уровня стресса после недостаточного сна?",
+    "Влияет ли позднее использование смартфона на ваше эмоциональное состояние?",
+    "Как часто вы чувствуете усталость и раздражительность из-за нарушения режима сна?",
+    "Готовы ли вы сократить использование смартфона перед сном ради улучшения сна и успеваемости?"
+  ];
+
+  async function login() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const message = document.getElementById("loginMessage");
+    const button = document.getElementById("loginBtn");
+
+    if (!email || !password) {
+      message.textContent = "Заполни почту и пароль.";
+      return;
+    }
+
+    button.disabled = true;
+    message.textContent = "Выполняется вход...";
+
+    const { error } = await client.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    button.disabled = false;
+
+    if (error) {
+      message.textContent = "Ошибка входа. Проверь почту и пароль.";
+      return;
+    }
+
+    message.textContent = "";
+    await showDashboard();
+  }
+
+  async function showDashboard() {
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+    await loadStats();
+  }
+
+  async function loadStats() {
+    const status = document.getElementById("status");
+    status.textContent = "Загружаем результаты...";
+
+    const { data, error } = await client
+      .from("answers")
+      .select("answers");
+
+    if (error) {
+      status.textContent =
+        "Не удалось загрузить данные. Проверь настройки доступа.";
+      return;
+    }
+
+    document.getElementById("total").textContent = data.length;
+
+    const chartsBox = document.getElementById("charts");
+    chartsBox.innerHTML = "";
+
+    questions.forEach((question, index) => {
+      const counts = {};
+
+      data.forEach(row => {
+        const responses = row.answers;
+
+        if (!Array.isArray(responses)) return;
+
+        const response = responses.find(
+          item => item.question === question
+        );
+
+        if (response && response.answer) {
+          counts[response.answer] =
+            (counts[response.answer] || 0) + 1;
+        }
+      });
+
+      const labels = Object.keys(counts);
+      const values = labels.map(label => counts[label]);
+
+      const card = document.createElement("section");
+      card.className = "chart-card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = `${index + 1}. ${question}`;
+
+      const wrap = document.createElement("div");
+      wrap.className = "chart-wrap";
+
+      const canvas = document.createElement("canvas");
+
+      const note = document.createElement("p");
+      note.textContent = labels.length
+        ? `Ответов на этот вопрос: ${values.reduce((a,b) => a+b, 0)}`
+        : "Пока нет ответов на этот вопрос.";
+
+      card.appendChild(heading);
+      card.appendChild(wrap);
+      wrap.appendChild(canvas);
+      card.appendChild(note);
+      chartsBox.appendChild(card);
+
+      if (labels.length) {
+        new Chart(canvas, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: "Количество ответов",
+              data: values,
+              backgroundColor: "#3976c5",
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: { precision: 0 }
+              }
+            }
+          }
+        });
+      }
+    });
+
+    status.textContent = "Статистика успешно обновлена!";
+  }
+
+  async function logout() {
+    await client.auth.signOut();
+    document.getElementById("dashboard").classList.add("hidden");
+    document.getElementById("loginBox").classList.remove("hidden");
+    document.getElementById("password").value = "";
+  }
+
+  async function checkSession() {
+    const { data } = await client.auth.getSession();
+
+    if (data.session) {
+      await showDashboard();
+    }
+  }
+
+  checkSession();
+</script>
+
+</body>
+</html>
